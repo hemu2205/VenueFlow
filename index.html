@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VenueFlow — GenAI-Enabled Stadium & Tournament Operations Platform</title>
+    <meta name="description" content="Leverage Generative AI to optimize crowd management, wayfinding, accessibility, and multilingual assistance during the FIFA World Cup 2026.">
+    <meta name="keywords" content="FIFA World Cup 2026, crowd management, stadium technology, wayfinding, queue reduction, AI assistant, accessibility">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Material Icons for accessibility -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <!-- Firebase Compat (Google Services compatibility) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Skip to main content for accessibility -->
+    <a href="#main-content" class="skip-link" id="skip-nav">Skip to main content</a>
+
+    <!-- Animated Background Grid and Neon Glow Spots -->
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+    <!-- ═══ NAVIGATION ═══ -->
+    <nav id="main-nav" class="navbar" role="navigation" aria-label="Main navigation">
+        <div class="nav-brand">
+            <div class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" role="img" aria-label="VenueFlow logo">
+                    <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="currentColor" stroke-width="2" fill="none"/>
+                    <circle cx="16" cy="16" r="5" fill="currentColor" opacity="0.3"/>
+                    <path d="M16 11V21M11 16H21" stroke="currentColor" stroke-width="1.5"/>
+                </svg>
+            </div>
+            <span class="brand-text">VenueFlow 2026</span>
+        </div>
+
+        <!-- App Mode Switcher: Fan View vs Operations View -->
+        <div class="mode-switcher" role="tablist" aria-label="Application mode">
+            <button class="mode-btn active" data-mode="fan" role="tab" aria-selected="true" id="mode-fan" aria-controls="fan-view">
+                <span class="material-icons" aria-hidden="true">person</span>
+                Fan Experience
+            </button>
+            <button class="mode-btn" data-mode="ops" role="tab" aria-selected="false" id="mode-ops" aria-controls="ops-view">
+                <span class="material-icons" aria-hidden="true">dashboard</span>
+                Operations Command
+            </button>
+        </div>
+
+        <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+    </nav>
+
+    <!-- Mobile Mode Switcher -->
+    <div id="mobile-nav" class="mobile-nav" role="navigation" aria-label="Mobile navigation">
+        <button class="mobile-mode-btn active" data-mode="fan">
+            <span class="material-icons" aria-hidden="true">person</span> Fan Experience
+        </button>
+        <button class="mobile-mode-btn" data-mode="ops">
+            <span class="material-icons" aria-hidden="true">dashboard</span> Operations Command
+        </button>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <!-- MAIN CONTENT                                                   -->
+    <!-- ═══════════════════════════════════════════════════════════════ -->
+    <main id="main-content" role="main">
+
+        <!-- ════════════════════════════════════════════════ -->
+        <!-- FAN EXPERIENCE VIEW                              -->
+        <!-- ════════════════════════════════════════════════ -->
+        <div id="fan-view" class="app-view active" role="tabpanel" aria-labelledby="mode-fan">
+
+            <!-- Fan Header -->
+            <header class="view-header fan-header">
+                <div class="container">
+                    <div class="header-content">
+                        <div class="header-info">
+                            <div class="event-badge">
+                                <span class="live-dot" aria-label="Live event"></span>
+                                FIFA WORLD CUP 2026™ • LIVE
+                            </div>
+                            <h1 id="event-title">National Stadium — Group Match 14</h1>
+                            <p class="event-meta">
+                                <span class="material-icons" aria-hidden="true">sports_soccer</span> <strong>USA vs. England</strong>
+                                <span class="material-icons" aria-hidden="true">people</span> <span id="fan-attendance">67,432</span> attending
+                            </p>
+                        </div>
+                        <div class="header-actions" style="display: flex; gap: 12px; align-items: center;">
+                            <button class="btn-secondary btn-sm" id="btn-open-settings" aria-label="Open API settings" style="display: flex; gap: 6px;">
+                                <span class="material-icons">settings</span> AI Key
+                            </button>
+                            <button class="btn-primary" id="btn-emergency" aria-label="Report emergency" style="background: var(--red); color: #fff; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);">
+                                <span class="material-icons" aria-hidden="true">warning</span>
+                                Emergency Help
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Fan Quick Stats — wait times and venue conditions -->
+            <section class="fan-stats-bar" aria-label="Current venue conditions">
+                <div class="container">
+                    <div class="stats-scroll">
+                        <div class="quick-stat" id="stat-gate-wait">
+                            <span class="material-icons" aria-hidden="true">door_front</span>
+                            <div>
+                                <div class="qs-label">Entry Gates</div>
+                                <div class="qs-value" id="gate-wait-value">3 min</div>
+                            </div>
+                        </div>
+                        <div class="quick-stat" id="stat-food-wait">
+                            <span class="material-icons" aria-hidden="true">restaurant</span>
+                            <div>
+                                <div class="qs-label">Nearest Food</div>
+                                <div class="qs-value" id="food-wait-value">2 min</div>
+                            </div>
+                        </div>
+                        <div class="quick-stat" id="stat-restroom-wait">
+                            <span class="material-icons" aria-hidden="true">wc</span>
+                            <div>
+                                <div class="qs-label">Restrooms</div>
+                                <div class="qs-value" id="restroom-wait-value">1 min</div>
+                            </div>
+                        </div>
+                        <div class="quick-stat" id="stat-parking">
+                            <span class="material-icons" aria-hidden="true">local_parking</span>
+                            <div>
+                                <div class="qs-label">Rideshare/Lot 4</div>
+                                <div class="qs-value" id="parking-wait-value">15 min</div>
+                            </div>
+                        </div>
+                        <div class="quick-stat crowd-level" id="stat-crowd">
+                            <span class="material-icons" aria-hidden="true">groups</span>
+                            <div>
+                                <div class="qs-label">Crowd Status</div>
+                                <div class="qs-value" id="crowd-level-value">Normal Flow</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Fan Navigation Tabs -->
+            <div class="container">
+                <div class="fan-tabs" role="tablist" aria-label="Fan features">
+                    <button class="fan-tab active" data-tab="map" role="tab" aria-selected="true" id="tab-map">
+                        <span class="material-icons" aria-hidden="true">map</span>
+                        Stadium Map
+                    </button>
+                    <button class="fan-tab" data-tab="ai" role="tab" aria-selected="false" id="tab-ai" style="border-color: var(--accent-indigo); color: #a5b4fc; background: rgba(99, 102, 241, 0.05);">
+                        <span class="material-icons" aria-hidden="true">psychology</span>
+                        AI Fan Concierge
+                    </button>
+                    <button class="fan-tab" data-tab="queues" role="tab" aria-selected="false" id="tab-queues">
+                        <span class="material-icons" aria-hidden="true">schedule</span>
+                        Wait Times
+                    </button>
+                    <button class="fan-tab" data-tab="order" role="tab" aria-selected="false" id="tab-order">
+                        <span class="material-icons" aria-hidden="true">shopping_cart</span>
+                        Pre-Order Food
+                    </button>
+                    <button class="fan-tab" data-tab="navigate" role="tab" aria-selected="false" id="tab-navigate">
+                        <span class="material-icons" aria-hidden="true">navigation</span>
+                        Smart Wayfinding
+                    </button>
+                    <button class="fan-tab" data-tab="alerts" role="tab" aria-selected="false" id="tab-alerts">
+                        <span class="material-icons" aria-hidden="true">notifications</span>
+                        Alerts
+                    </button>
+                </div>
+            </div>
+
+            <!-- ═══ TAB: STADIUM MAP ═══ -->
+            <section id="panel-map" class="fan-panel active" role="tabpanel" aria-labelledby="tab-map" aria-label="Stadium interactive map">
+                <div class="container">
+                    <div class="panel-grid map-layout">
+                        <!-- Interactive SVG Map -->
+                        <div class="map-container glass-panel">
+                            <div class="map-header">
+                                <h2>Interactive Stadium Layout</h2>
+                                <div class="map-controls">
+                                    <button class="map-ctrl active" id="map-ctrl-density" data-layer="density" aria-label="Toggle crowd density heatmap">
+                                        <span class="material-icons" aria-hidden="true">layers</span> Density
+                                    </button>
+                                    <button class="map-ctrl" id="map-ctrl-facilities" data-layer="facilities" aria-label="Toggle food and toilets indicators">
+                                        <span class="material-icons" aria-hidden="true">local_dining</span> Services
+                                    </button>
+                                    <button class="map-ctrl" id="map-ctrl-exits" data-layer="exits" aria-label="Toggle exit points indicators">
+                                        <span class="material-icons" aria-hidden="true">exit_to_app</span> Exits
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="venue-map" class="venue-map" role="img" aria-label="Stadium interactive map floor plan">
+                                <div class="map-fallback" id="map-fallback">
+                                    <svg viewBox="0 0 800 500" class="venue-svg" id="stadium-svg">
+                                        <!-- Ambient turf gradient -->
+                                        <defs>
+                                            <radialGradient id="fieldGrad" cx="50%" cy="50%" r="50%">
+                                                <stop offset="0%" stop-color="rgba(16, 185, 129, 0.15)"/>
+                                                <stop offset="100%" stop-color="rgba(5, 7, 15, 0)"/>
+                                            </radialGradient>
+                                        </defs>
+
+                                        <!-- Outer Stadium boundary -->
+                                        <ellipse cx="400" cy="250" rx="380" ry="230" fill="none" stroke="var(--border-medium)" stroke-width="2"/>
+                                        <ellipse cx="400" cy="250" rx="340" ry="190" fill="none" stroke="var(--border-subtle)" stroke-width="1"/>
+                                        
+                                        <!-- Football Pitch -->
+                                        <rect x="250" y="170" width="300" height="160" rx="6" fill="url(#fieldGrad)" stroke="rgba(16, 185, 129, 0.3)" stroke-width="1.5"/>
+                                        <text x="400" y="255" text-anchor="middle" fill="var(--text-muted)" font-size="13" font-family="Inter" letter-spacing="1">PLAYING FIELD</text>
+
+                                        <!-- Crowd Heatmap Density Zones -->
+                                        <g id="svg-density-overlay">
+                                            <!-- Pulsating Neon Density Rings (driven by script) -->
+                                            <path d="M 120 180 Q 200 90 400 90 Q 600 90 680 180" fill="none" stroke="var(--red)" stroke-width="14" opacity="0.3" class="heatmap-zone" id="zone-north"/>
+                                            <path d="M 120 320 Q 200 410 400 410 Q 600 410 680 320" fill="none" stroke="var(--green)" stroke-width="14" opacity="0.1" class="heatmap-zone" id="zone-south"/>
+                                            <path d="M 680 180 Q 730 250 680 320" fill="none" stroke="var(--amber)" stroke-width="14" opacity="0.25" class="heatmap-zone" id="zone-east"/>
+                                            <path d="M 120 180 Q 70 250 120 320" fill="none" stroke="var(--green)" stroke-width="14" opacity="0.1" class="heatmap-zone" id="zone-west"/>
+                                        </g>
+
+                                        <!-- Glowing Dynamic Routes (Wayfinding Paths) -->
+                                        <path id="wayfinding-routing-path" d="" fill="none" stroke="var(--cyan)" stroke-width="4" stroke-linecap="round" class="routing-path" style="display:none;"/>
+
+                                        <!-- Entry Gates Markers -->
+                                        <g class="gate-markers" id="svg-gate-markers">
+                                            <g class="gate-marker" data-gate="A" id="marker-gate-a" tabindex="0" role="button" aria-label="Gate A Status">
+                                                <circle cx="400" cy="25" r="15" fill="rgba(16, 185, 129, 0.15)" stroke="var(--green)" stroke-width="2"/>
+                                                <text x="400" y="29" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">A</text>
+                                            </g>
+                                            <g class="gate-marker" data-gate="B" id="marker-gate-b" tabindex="0" role="button" aria-label="Gate B Status">
+                                                <circle cx="700" cy="130" r="15" fill="rgba(245, 158, 11, 0.15)" stroke="var(--amber)" stroke-width="2"/>
+                                                <text x="700" y="134" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">B</text>
+                                            </g>
+                                            <g class="gate-marker" data-gate="C" id="marker-gate-c" tabindex="0" role="button" aria-label="Gate C Status">
+                                                <circle cx="750" cy="250" r="15" fill="rgba(239, 68, 68, 0.15)" stroke="var(--red)" stroke-width="2"/>
+                                                <text x="750" y="254" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">C</text>
+                                            </g>
+                                            <g class="gate-marker" data-gate="D" id="marker-gate-d" tabindex="0" role="button" aria-label="Gate D Status">
+                                                <circle cx="700" cy="370" r="15" fill="rgba(16, 185, 129, 0.15)" stroke="var(--green)" stroke-width="2"/>
+                                                <text x="700" y="374" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">D</text>
+                                            </g>
+                                            <g class="gate-marker" data-gate="E" id="marker-gate-e" tabindex="0" role="button" aria-label="Gate E Status">
+                                                <circle cx="400" cy="475" r="15" fill="rgba(245, 158, 11, 0.15)" stroke="var(--amber)" stroke-width="2"/>
+                                                <text x="400" y="479" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">E</text>
+                                            </g>
+                                            <g class="gate-marker" data-gate="F" id="marker-gate-f" tabindex="0" role="button" aria-label="Gate F Status">
+                                                <circle cx="100" cy="370" r="15" fill="rgba(16, 185, 129, 0.15)" stroke="var(--green)" stroke-width="2"/>
+                                                <text x="100" y="374" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">F</text>
+                                            </g>
+                                            <g class="gate-marker" data-gate="G" id="marker-gate-g" tabindex="0" role="button" aria-label="Gate G Status">
+                                                <circle cx="50" cy="250" r="15" fill="rgba(16, 185, 129, 0.15)" stroke="var(--green)" stroke-width="2"/>
+                                                <text x="50" y="254" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">G</text>
+                                            </g>
+                                            <g class="gate-marker" data-gate="H" id="marker-gate-h" tabindex="0" role="button" aria-label="Gate H Status">
+                                                <circle cx="100" cy="130" r="15" fill="rgba(16, 185, 129, 0.15)" stroke="var(--green)" stroke-width="2"/>
+                                                <text x="100" y="134" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">H</text>
+                                            </g>
+                                        </g>
+
+                                        <!-- Facility Services Indicators Layer -->
+                                        <g class="facility-markers" id="svg-facility-markers" style="display:none;">
+                                            <g class="facility" data-name="North Food Court" data-type="food" id="fac-food-north">
+                                                <circle cx="350" cy="80" r="11" fill="rgba(245, 158, 11, 0.25)" stroke="var(--amber)" stroke-width="1.5"/>
+                                                <text x="350" y="84" text-anchor="middle" font-size="11">🍔</text>
+                                            </g>
+                                            <g class="facility" data-name="East Grill & Concessions" data-type="food" id="fac-food-east">
+                                                <circle cx="650" cy="200" r="11" fill="rgba(245, 158, 11, 0.25)" stroke="var(--amber)" stroke-width="1.5"/>
+                                                <text x="650" y="204" text-anchor="middle" font-size="11">🍔</text>
+                                            </g>
+                                            <g class="facility" data-name="South Bar" data-type="food" id="fac-food-south">
+                                                <circle cx="450" cy="420" r="11" fill="rgba(245, 158, 11, 0.25)" stroke="var(--amber)" stroke-width="1.5"/>
+                                                <text x="450" y="424" text-anchor="middle" font-size="11">🍺</text>
+                                            </g>
+                                            <g class="facility" data-name="North Restroom Hub" data-type="restroom" id="fac-rest-north">
+                                                <circle cx="480" cy="80" r="11" fill="rgba(99, 102, 241, 0.25)" stroke="var(--accent-indigo)" stroke-width="1.5"/>
+                                                <text x="480" y="84" text-anchor="middle" font-size="10">🚻</text>
+                                            </g>
+                                            <g class="facility" data-name="West Restroom Hub" data-type="restroom" id="fac-rest-west">
+                                                <circle cx="150" cy="250" r="11" fill="rgba(99, 102, 241, 0.25)" stroke="var(--accent-indigo)" stroke-width="1.5"/>
+                                                <text x="150" y="254" text-anchor="middle" font-size="10">🚻</text>
+                                            </g>
+                                            <g class="facility" data-name="North Medical Station" data-type="medical" id="fac-med-north">
+                                                <circle cx="250" cy="420" r="11" fill="rgba(239, 68, 68, 0.25)" stroke="var(--red)" stroke-width="1.5"/>
+                                                <text x="250" y="424" text-anchor="middle" font-size="10">⛑️</text>
+                                            </g>
+                                            <g class="facility" data-name="Main Merchandise Store" data-type="merch" id="fac-merch-east">
+                                                <circle cx="200" cy="130" r="11" fill="rgba(6, 182, 212, 0.25)" stroke="var(--cyan)" stroke-width="1.5"/>
+                                                <text x="200" y="134" text-anchor="middle" font-size="11">🛍️</text>
+                                            </g>
+                                        </g>
+
+                                        <!-- Sector Labels -->
+                                        <text x="400" y="125" text-anchor="middle" fill="var(--text-muted)" font-size="10" opacity="0.6">NORTH STANDS (Sect 101-110)</text>
+                                        <text x="610" y="255" text-anchor="middle" fill="var(--text-muted)" font-size="10" opacity="0.6" transform="rotate(90, 610, 255)">EAST STANDS (Sect 201-210)</text>
+                                        <text x="400" y="380" text-anchor="middle" fill="var(--text-muted)" font-size="10" opacity="0.6">SOUTH STANDS (Sect 301-310)</text>
+                                        <text x="190" y="255" text-anchor="middle" fill="var(--text-muted)" font-size="10" opacity="0.6" transform="rotate(-90, 190, 255)">WEST STANDS (Sect 401-410)</text>
+                                    </svg>
+
+                                    <!-- Interactive Floating Tooltip -->
+                                    <div id="map-tooltip" class="modal-content" style="position: absolute; display: none; background: rgba(5,7,15,0.95); border: 1px solid var(--accent-indigo); padding: 8px 12px; border-radius: 6px; pointer-events: none; max-width: 200px; text-align: left; box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 100;">
+                                        <strong>Gate Status</strong><br>Wait roughly 3 mins
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Map Color Legend -->
+                            <div class="map-legend">
+                                <span><span class="legend-circle green" aria-hidden="true"></span> Clear (&lt;4 min line)</span>
+                                <span><span class="legend-circle amber" aria-hidden="true"></span> Moderate (4-8 min)</span>
+                                <span><span class="legend-circle orange" aria-hidden="true"></span> Busy (8-12 min)</span>
+                                <span><span class="legend-circle red" aria-hidden="true"></span> Backlogged (&gt;12 min)</span>
+                            </div>
+                        </div>
+
+                        <!-- Sidebar: Gate wait list & AI proactive tips -->
+                        <div class="map-sidebar">
+                            <div class="glass-panel" style="padding: 20px;">
+                                <h3><span class="material-icons" aria-hidden="true" style="color: var(--accent-primary); vertical-align: middle; margin-right: 6px;">door_front</span> Entrance Status</h3>
+                                <p class="sidebar-desc" style="margin-bottom: 12px;">Live waiting times for stadium entry checkpoints</p>
+                                <div class="gate-list" id="gate-list" aria-label="Gate waiting status list">
+                                    <!-- Populated by script -->
+                                </div>
+                            </div>
+
+                            <div class="glass-panel ai-advisor-panel" style="padding: 20px;">
+                                <h3><span class="material-icons" aria-hidden="true">psychology</span> AI Concierge Advice</h3>
+                                <div class="ai-advisor-insights" id="fan-ai-insights">
+                                    <div class="insight-item critical">
+                                        <strong>⚠️ East Entrance Backlog</strong>
+                                        Gate C queue has reached 12 minutes due to terminal scanner network issues. Use Gate A (North) or Gate H (North-West) to save 10 minutes.
+                                    </div>
+                                    <div class="insight-item advisory">
+                                        <strong>🌱 Electric Transit Option</strong>
+                                        Rideshare stands are congested (15m delays). Take the Electric Light Rail Metro (Normal service) which is carbon-neutral and avoids highway gridlock.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ TAB: AI FAN CONCIERGE (GENAI INTERFACE) ═══ -->
+            <section id="panel-ai" class="fan-panel" role="tabpanel" aria-labelledby="tab-ai" aria-label="GenAI assistant chat">
+                <div class="container">
+                    <div class="ai-assistant-container">
+                        <div class="glass-panel ai-chat-card">
+                            <div class="ai-chat-header">
+                                <div class="ai-header-title">
+                                    <div class="ai-avatar">
+                                        <span class="material-icons">psychology</span>
+                                    </div>
+                                    <div class="ai-header-info">
+                                        <h3>FIFA World Cup 2026 AI Assistant</h3>
+                                        <span id="ai-connection-status"><span class="live-dot"></span> Live Gemini Flash Integration</span>
+                                    </div>
+                                </div>
+                                <div class="ai-header-actions" style="display: flex; gap: 8px;">
+                                    <button class="btn-secondary btn-sm" id="btn-clear-chat" aria-label="Clear chat log" style="padding: 6px 12px;">
+                                        Clear Chat
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Chat Messages Feed -->
+                            <div class="ai-chat-body" id="ai-chat-body">
+                                <div class="chat-message ai">
+                                    <div class="chat-bubble">
+                                        <p>Welcome to the <strong>FIFA World Cup 2026™ Stadium Assistant</strong>! 👋</p>
+                                        <p>I have access to real-time stadium metrics for today's match (<strong>USA vs. England</strong>).</p>
+                                        <p>Ask me about lines, accessible elevators, green transportation back home, or directions to your seat! I speak English, Spanish, French, and other languages.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Presets (Quick chips) -->
+                            <div class="ai-chips-container" id="ai-chips-container">
+                                <button class="ai-chip-btn" data-query="Which entry gate has the shortest line right now?">🚪 Best Entrance Gate</button>
+                                <button class="ai-chip-btn" data-query="Where is the nearest wheelchair-accessible restroom and its wait time?">♿ Accessible Toilets</button>
+                                <button class="ai-chip-btn" data-query="How do I get to my seat at Section 205?">🏟️ Route to my seat</button>
+                                <button class="ai-chip-btn" data-query="What is the fastest and greenest way to travel back to downtown?">🌱 Eco-Transit Options</button>
+                                <button class="ai-chip-btn" data-query="What sustainability initiatives are active at this stadium?">♻️ Zero-Waste Operations</button>
+                            </div>
+
+                            <!-- Input Bar -->
+                            <div class="ai-chat-input-area">
+                                <div class="ai-input-wrapper">
+                                    <input type="text" id="ai-chat-input" placeholder="Type your question in any language (e.g. ¿dónde están los baños?)..." aria-label="Message AI Concierge">
+                                    <button class="btn-voice-dictate" id="btn-voice-dictate" title="Speak your question">
+                                        <span class="material-icons">mic</span>
+                                    </button>
+                                </div>
+                                <button class="btn-send-chat" id="btn-send-chat" aria-label="Send message">
+                                    <span class="material-icons">send</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ TAB: WAIT TIMES ═══ -->
+            <section id="panel-queues" class="fan-panel" role="tabpanel" aria-labelledby="tab-queues" aria-label="Service wait times details">
+                <div class="container">
+                    <div class="queues-header">
+                        <h2>Live Facility Wait Estimates</h2>
+                        <p style="color: var(--text-secondary); margin-top: 4px;">Updates in real-time. Avoid lines by checking estimates before leaving your seat.</p>
+                        <div class="queue-filter" role="group" aria-label="Filter service points">
+                            <button class="filter-btn active" data-filter="all">All Services</button>
+                            <button class="filter-btn" data-filter="food">Dining & Concessions</button>
+                            <button class="filter-btn" data-filter="restroom">Restrooms Hubs</button>
+                            <button class="filter-btn" data-filter="gate">Entry Gates</button>
+                            <button class="filter-btn" data-filter="merch">Souvenirs & Merch</button>
+                        </div>
+                    </div>
+
+                    <div class="queue-grid" id="queue-grid">
+                        <!-- Populated by script -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ TAB: PRE-ORDER FOOD ═══ -->
+            <section id="panel-order" class="fan-panel" role="tabpanel" aria-labelledby="tab-order" aria-label="Food order platform">
+                <div class="container">
+                    <div class="order-header">
+                        <h2>Skip the Lines: Mobile Pre-Order</h2>
+                        <p style="color: var(--text-secondary); margin-top: 4px;">Order refreshments from your seat and collect at the counter when you receive the ready notification.</p>
+                    </div>
+
+                    <div class="order-layout">
+                        <div class="menu-grid">
+                            <div class="menu-category">
+                                <h3>🍔 Hot Eats</h3>
+                                <div class="menu-items">
+                                    <div class="menu-item" data-id="burger" data-price="12.99" data-name="Classic Burger">
+                                        <div class="menu-item-info">
+                                            <h4>Classic Burger</h4>
+                                            <p>Angus beef, fresh lettuce, tomato, house sauce</p>
+                                            <span class="menu-price">$12.99</span>
+                                        </div>
+                                        <button class="btn-add-cart" aria-label="Add Classic Burger to cart" data-id="burger">
+                                            <span class="material-icons">add</span>
+                                        </button>
+                                    </div>
+                                    <div class="menu-item" data-id="hotdog" data-price="8.99" data-name="Stadium Hot Dog">
+                                        <div class="menu-item-info">
+                                            <h4>Stadium Hot Dog</h4>
+                                            <p>Classic beef sausage in a bun, mustard, relish</p>
+                                            <span class="menu-price">$8.99</span>
+                                        </div>
+                                        <button class="btn-add-cart" aria-label="Add Stadium Hot Dog to cart" data-id="hotdog">
+                                            <span class="material-icons">add</span>
+                                        </button>
+                                    </div>
+                                    <div class="menu-item" data-id="nachos" data-price="10.99" data-name="Loaded Nachos">
+                                        <div class="menu-item-info">
+                                            <h4>Loaded Nachos</h4>
+                                            <p>Crispy corn tortilla chips, jalapeño cheese, salsa</p>
+                                            <span class="menu-price">$10.99</span>
+                                        </div>
+                                        <button class="btn-add-cart" aria-label="Add Loaded Nachos to cart" data-id="nachos">
+                                            <span class="material-icons">add</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="menu-category">
+                                <h3>🍺 Cold Beverages</h3>
+                                <div class="menu-items">
+                                    <div class="menu-item" data-id="beer" data-price="9.99" data-name="Draft Craft Beer">
+                                        <div class="menu-item-info">
+                                            <h4>Draft Craft Beer</h4>
+                                            <p>Ice-cold local golden lager (16 oz)</p>
+                                            <span class="menu-price">$9.99</span>
+                                        </div>
+                                        <button class="btn-add-cart" aria-label="Add Draft Craft Beer to cart" data-id="beer">
+                                            <span class="material-icons">add</span>
+                                        </button>
+                                    </div>
+                                    <div class="menu-item" data-id="soda" data-price="5.99" data-name="Soft Drink">
+                                        <div class="menu-item-info">
+                                            <h4>Soft Drink</h4>
+                                            <p>Coke, Sprite, or Fanta in a recyclable cup (20 oz)</p>
+                                            <span class="menu-price">$5.99</span>
+                                        </div>
+                                        <button class="btn-add-cart" aria-label="Add Soft Drink to cart" data-id="soda">
+                                            <span class="material-icons">add</span>
+                                        </button>
+                                    </div>
+                                    <div class="menu-item" data-id="water" data-price="3.99" data-name="Eco Water Bottle">
+                                        <div class="menu-item-info">
+                                            <h4>Eco Water Bottle</h4>
+                                            <p>Sustainable cardboard water bottle (500ml)</p>
+                                            <span class="menu-price">$3.99</span>
+                                        </div>
+                                        <button class="btn-add-cart" aria-label="Add Eco Water Bottle to cart" data-id="water">
+                                            <span class="material-icons">add</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Shopping Cart Card -->
+                        <div class="order-cart glass-panel">
+                            <h3><span class="material-icons" aria-hidden="true" style="vertical-align: middle; margin-right: 6px; color: var(--accent-primary);">shopping_cart</span> Your Cart</h3>
+                            <div class="cart-items" id="cart-items" aria-live="polite">
+                                <div class="cart-empty">Your cart is empty</div>
+                            </div>
+                            <div class="cart-footer" id="cart-footer" style="display:none">
+                                <div class="cart-total">
+                                    <span>Total</span>
+                                    <span id="cart-total-value">$0.00</span>
+                                </div>
+                                <div class="cart-pickup">
+                                    <label for="pickup-location">Select Pickup Concession Counter</label>
+                                    <select id="pickup-location" aria-label="Select pickup location">
+                                        <option value="north">North Food Court (6 min wait)</option>
+                                        <option value="south">South Bar (2 min wait)</option>
+                                        <option value="east">East Grill (8 min wait)</option>
+                                    </select>
+                                </div>
+                                <button class="btn-primary btn-full" id="btn-place-order" aria-label="Place pre-order">
+                                    <span class="material-icons" aria-hidden="true">check_circle</span>
+                                    Place Order — Skip lines
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ TAB: SMART WAYFINDING ═══ -->
+            <section id="panel-navigate" class="fan-panel" role="tabpanel" aria-labelledby="tab-navigate" aria-label="Wayfinding navigation panel">
+                <div class="container">
+                    <div class="nav-header">
+                        <h2>Smart Crowd-Aware Wayfinding</h2>
+                        <p style="color: var(--text-secondary); margin-top: 4px;">Dynamic routing that avoids congested bottlenecks, incorporating elevators for accessible routes.</p>
+                    </div>
+
+                    <div class="wayfinding-layout">
+                        <div class="wayfinding-form glass-panel">
+                            <div class="form-group">
+                                <label for="nav-from"><span class="material-icons" aria-hidden="true">my_location</span> Starting Location</label>
+                                <select id="nav-from">
+                                    <option value="gate-a">Gate A (North Entry)</option>
+                                    <option value="gate-c">Gate C (East Entry)</option>
+                                    <option value="gate-e">Gate E (South Entry)</option>
+                                    <option value="gate-g">Gate G (West Entry)</option>
+                                    <option value="section-105">Section 105 Concourse</option>
+                                    <option value="section-210">Section 210 Concourse</option>
+                                    <option value="section-305">Section 305 Concourse</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="nav-to"><span class="material-icons" aria-hidden="true">place</span> Destination Point</label>
+                                <select id="nav-to">
+                                    <option value="seat">My Seat (Section 205, Row K)</option>
+                                    <option value="food-north">North Food Court</option>
+                                    <option value="food-south">South Bar</option>
+                                    <option value="restroom-west">West Restroom Hub</option>
+                                    <option value="merch">Main Merchandise Store</option>
+                                    <option value="medical">North Medical Station</option>
+                                    <option value="exit-nearest">Nearest Safe Exit</option>
+                                </select>
+                            </div>
+                            <button class="btn-primary btn-full" id="btn-navigate" aria-label="Calculate wayfinding route">
+                                <span class="material-icons" aria-hidden="true">navigation</span>
+                                Generate Optimal Path
+                            </button>
+                        </div>
+
+                        <!-- Route computation response -->
+                        <div class="route-result glass-panel" id="route-result">
+                            <div class="route-placeholder">
+                                <span class="material-icons" aria-hidden="true">explore</span>
+                                <p>Select your nodes and click "Generate Optimal Path" to draw the route directly on the stadium map.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ═══ TAB: FAN ALERTS ═══ -->
+            <section id="panel-alerts" class="fan-panel" role="tabpanel" aria-labelledby="tab-alerts" aria-label="Stadium notifications log">
+                <div class="container">
+                    <div class="alerts-header">
+                        <h2>Tournament Advisories & Alerts</h2>
+                        <p style="color: var(--text-secondary); margin-top: 4px;">Official safety announcements and transport coordination feeds.</p>
+                    </div>
+
+                    <div class="alerts-list" id="alerts-list" aria-live="polite">
+                        <!-- Populated by script -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ════════════════════════════════════════════════ -->
+        <!-- OPERATIONS COMMAND VIEW                          -->
+        <!-- ════════════════════════════════════════════════ -->
+        <div id="ops-view" class="app-view" role="tabpanel" aria-labelledby="mode-ops">
+
+            <!-- Ops Header -->
+            <header class="view-header ops-header">
+                <div class="container">
+                    <div class="header-content">
+                        <div class="header-info">
+                            <div class="event-badge ops-badge">
+                                <span class="live-dot" aria-label="System operational"></span>
+                                OPERATIONS COMMAND CONTROL
+                            </div>
+                            <h1>FIFA World Cup 2026 Command Center</h1>
+                            <p class="event-meta">
+                                <span class="material-icons" aria-hidden="true">event</span> Group Match 14 • Vancouver BC Place
+                                <span class="material-icons" aria-hidden="true">schedule</span> <span id="ops-time">10:16:21</span>
+                            </p>
+                        </div>
+                        <div class="header-actions">
+                            <button class="btn-danger" id="btn-evacuation" aria-label="Activate evacuation mode">
+                                <span class="material-icons" aria-hidden="true">emergency</span>
+                                Evacuation Protocol
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Ops KPI indicators -->
+            <section class="ops-kpi-bar" aria-label="Key Performance Indicators">
+                <div class="container">
+                    <div class="kpi-grid">
+                        <div class="kpi-card" id="kpi-attendance">
+                            <div class="kpi-icon"><span class="material-icons" aria-hidden="true">people</span></div>
+                            <div class="kpi-data">
+                                <div class="kpi-value" id="kpi-attendance-val">67,432</div>
+                                <div class="kpi-label">Active Attendance</div>
+                            </div>
+                            <div class="kpi-trend up">+1.8% vs normal</div>
+                        </div>
+                        <div class="kpi-card" id="kpi-avg-wait">
+                            <div class="kpi-icon"><span class="material-icons" aria-hidden="true">schedule</span></div>
+                            <div class="kpi-data">
+                                <div class="kpi-value" id="kpi-wait-val">4.5 min</div>
+                                <div class="kpi-label">Avg Concession Wait</div>
+                            </div>
+                            <div class="kpi-trend down">-12% line reduction</div>
+                        </div>
+                        <div class="kpi-card" id="kpi-throughput">
+                            <div class="kpi-icon"><span class="material-icons" aria-hidden="true">speed</span></div>
+                            <div class="kpi-data">
+                                <div class="kpi-value" id="kpi-throughput-val">1,240</div>
+                                <div class="kpi-label">Scans per minute</div>
+                            </div>
+                            <div class="kpi-trend up">+8.5% scanning speed</div>
+                        </div>
+                        <div class="kpi-card" id="kpi-incidents">
+                            <div class="kpi-icon"><span class="material-icons" aria-hidden="true">warning</span></div>
+                            <div class="kpi-data">
+                                <div class="kpi-value" id="kpi-incidents-val">3</div>
+                                <div class="kpi-label">Active Incidents</div>
+                            </div>
+                            <div class="kpi-trend neutral">Responders deployed</div>
+                        </div>
+                        <div class="kpi-card" id="kpi-staff">
+                            <div class="kpi-icon"><span class="material-icons" aria-hidden="true">badge</span></div>
+                            <div class="kpi-data">
+                                <div class="kpi-value" id="kpi-staff-val">847</div>
+                                <div class="kpi-label">Deployed Staff</div>
+                            </div>
+                            <div class="kpi-trend neutral">100% check-in</div>
+                        </div>
+                        <div class="kpi-card safety" id="kpi-safety" style="border-color: rgba(16, 185, 129, 0.3);">
+                            <div class="kpi-icon"><span class="material-icons" aria-hidden="true">verified_user</span></div>
+                            <div class="kpi-data">
+                                <div class="kpi-value" id="kpi-safety-val">Green</div>
+                                <div class="kpi-label">Safety Clearance</div>
+                            </div>
+                            <div class="kpi-trend up" style="color: var(--green);">✓ Compliant</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Ops main command dashboard grids -->
+            <div class="container">
+                <div class="ops-grid">
+
+                    <!-- Column 1: Crowd density monitor & AI tactical suggestions -->
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        <section class="ops-panel" id="ops-density" aria-label="Stadium zone density values">
+                            <div class="ops-panel-header">
+                                <h2><span class="material-icons" aria-hidden="true">grid_view</span> Zone Crowd Density</h2>
+                                <span class="panel-badge live">LIVE FEED</span>
+                            </div>
+                            <div class="density-zones" id="ops-density-zones" aria-label="Zone density status list">
+                                <!-- Populated by script -->
+                            </div>
+                        </section>
+
+                        <!-- Live Concessions & Facility Wait Times Chart -->
+                        <section class="ops-panel" id="ops-concessions-chart" aria-label="Concessions wait time analytics">
+                            <div class="ops-panel-header">
+                                <h2><span class="material-icons" aria-hidden="true">bar_chart</span> Live Concessions & Queue Waits</h2>
+                                <span class="panel-badge live">LIVE ANALYTICS</span>
+                            </div>
+                            <div class="queue-chart-container" id="ops-concessions-chart-container">
+                                <!-- Dynamic chart bars populated by script -->
+                            </div>
+                        </section>
+
+                        <section class="ops-panel glass-panel ai-advisor-panel" id="ops-ai-advisor" aria-label="AI Decision advisor">
+                            <div class="ops-panel-header" style="border-bottom-color: rgba(99, 102, 241, 0.15);">
+                                <h2><span class="material-icons" aria-hidden="true" style="color: var(--accent-indigo);">psychology</span> GenAI Tactical Advisor</h2>
+                                <span class="panel-badge" style="background: rgba(99,102,241,0.12); color:#a5b4fc; border-color:rgba(99,102,241,0.3)">COGNITIVE SYSTEM</span>
+                            </div>
+                            <div class="ai-advisor-insights" id="ops-ai-insights">
+                                <div class="insight-item critical">
+                                    <strong>🚨 Bottleneck Warning: Gate C Backlog (98% Density)</strong>
+                                    Wait times at Gate C have risen to 12 minutes due to scanner hardware fault. 
+                                    <em>Recommendation: Dispatch 2 mobile ticket supervisors from Gate A and broadcast routing detour alert to incoming stadium traffic.</em>
+                                </div>
+                                <div class="insight-item advisory">
+                                    <strong>📈 Concourse Crowd Surge Potential: North Stands</strong>
+                                    North Stands density is currently at 83% and climbing. Half-time is approaching in 5 minutes.
+                                    <em>Recommendation: Set digital signpost billboards to route fans to South Concourse restrooms and beverages.</em>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Column 2: Incident coordination & dispatch -->
+                    <div style="display: flex; flex-direction: column; gap: 24px;">
+                        <section class="ops-panel" id="ops-incidents" aria-label="Incident tracker">
+                            <div class="ops-panel-header">
+                                <h2><span class="material-icons" aria-hidden="true">report_problem</span> Live Incident Feed</h2>
+                                <button class="btn-primary btn-sm" id="btn-new-incident" aria-label="Report new incident" style="background: var(--accent-indigo); color: #fff; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);">
+                                    <span class="material-icons" aria-hidden="true">add</span> Report Incident
+                                </button>
+                            </div>
+                            <div class="incident-feed" id="ops-incident-feed" aria-live="polite">
+                                <!-- Populated by script -->
+                            </div>
+                            
+                            <!-- GenAI Incident Resolution Checklist container -->
+                            <div class="ai-resolution-box" id="ai-resolution-box" style="display:none;">
+                                <div class="ai-resolution-title">
+                                    <span class="material-icons" style="animation: spin 3s linear infinite;">psychology</span>
+                                    <span>GenAI Dispatch & Mitigation Plan</span>
+                                </div>
+                                <div id="ai-resolution-content" class="ai-resolution-steps" style="font-size: 0.82rem; line-height: 1.5;">
+                                    <!-- Populated by script -->
+                                </div>
+                                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px;">
+                                    <button class="btn-secondary btn-sm" id="btn-close-ai-plan">Dismiss</button>
+                                    <button class="btn-primary btn-sm" id="btn-execute-ai-plan" style="background: var(--accent-indigo); color:#fff;">Apply & Broadcast</button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="ops-panel" id="ops-staff" aria-label="Staff deployment statistics">
+                            <div class="ops-panel-header">
+                                <h2><span class="material-icons" aria-hidden="true">badge</span> Response Crews Deployed</h2>
+                                <span class="panel-badge">Total Active: <span id="active-staff-count">847</span></span>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.85rem;" id="ops-staff-list">
+                                <div style="display:flex; justify-content:space-between; padding:8px 12px; background:rgba(255,255,255,0.02); border-radius:4px;">
+                                    <span>Medic Team Beta (Sector 104)</span>
+                                    <span style="color: var(--green);">Available</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; padding:8px 12px; background:rgba(255,255,255,0.02); border-radius:4px;">
+                                    <span>Security Supervisor Lee (East Corridors)</span>
+                                    <span style="color: var(--amber);">Assigned (INC-4109)</span>
+                                </div>
+                                <div style="display:flex; justify-content:space-between; padding:8px 12px; background:rgba(255,255,255,0.02); border-radius:4px;">
+                                    <span>Janitorial Unit 4 (West Hub)</span>
+                                    <span style="color: var(--amber);">Assigned (INC-9011)</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Professional Footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <svg viewBox="0 0 32 32" fill="none" role="img" aria-label="VenueFlow logo">
+                        <path d="M16 2L28 9V23L16 30L4 23V9L16 2Z" stroke="currentColor" stroke-width="2" fill="none"/>
+                        <circle cx="16" cy="16" r="5" fill="currentColor" opacity="0.3"/>
+                        <path d="M16 11V21M11 16H21" stroke="currentColor" stroke-width="1.5"/>
+                    </svg>
+                    <span>VenueFlow 2026</span>
+                </div>
+                <div class="footer-links">
+                    <a href="#main-content">Privacy Policy</a>
+                    <a href="#main-content">Terms of Service</a>
+                    <a href="#main-content">FIFA Compliance</a>
+                    <a href="#main-content">Sustainability Code</a>
+                    <a href="#main-content">Support Center</a>
+                </div>
+                <div class="footer-badges">
+                    <div class="footer-badge">
+                        <span class="material-icons" style="font-size: 14px;">verified_user</span> GDPR Compliant
+                    </div>
+                    <div class="footer-badge">
+                        <span class="material-icons" style="font-size: 14px;">accessibility</span> WCAG 2.2 AA
+                    </div>
+                    <div class="footer-badge">
+                        <span class="material-icons" style="font-size: 14px;">eco</span> Zero Waste Match
+                    </div>
+                </div>
+                <p class="footer-copy">
+                    &copy; 2026 VenueFlow Stadium Systems. Developed for host cities of the FIFA World Cup 2026™. All rights reserved.
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ═══ MODAL: PRE-ORDER CHECKOUT SUCCESS ═══ -->
+    <div id="order-modal" class="modal" role="dialog" aria-labelledby="modal-title" aria-hidden="true">
+        <div class="modal-overlay" id="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-icon success">
+                <span class="material-icons">check_circle</span>
+            </div>
+            <h2 id="modal-title">Pre-Order Submitted</h2>
+            <p id="modal-message">Your order will be prepared for collection at the <strong>South Bar Counter</strong> in approximately <strong>4 minutes</strong>.</p>
+            <p class="modal-sub">We'll alert your device when it is ready.</p>
+            <button class="btn-primary" id="btn-close-modal" aria-label="Close dialog">Acknowledge</button>
+        </div>
+    </div>
+
+    <!-- ═══ MODAL: CREATE INCIDENT REPORT (OPS) ═══ -->
+    <div id="incident-modal" class="modal" role="dialog" aria-labelledby="incident-modal-title" aria-hidden="true">
+        <div class="modal-overlay" id="incident-modal-overlay"></div>
+        <div class="modal-content incident-form-modal">
+            <h2 id="incident-modal-title"><span class="material-icons" aria-hidden="true">report_problem</span> Create Incident Report</h2>
+            <form id="incident-form" aria-label="Create incident report">
+                <div class="form-group">
+                    <label for="incident-type">Incident Category</label>
+                    <select id="incident-type" required>
+                        <option value="medical">Medical Medical Support</option>
+                        <option value="security">Security Patrol Required</option>
+                        <option value="crowd">Crowd Control Issues</option>
+                        <option value="maintenance">Facilities / Maintenance</option>
+                        <option value="other">Other General Incident</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="incident-severity">Severity Level</label>
+                    <select id="incident-severity" required>
+                        <option value="low">Low (General Inquiry/Cleanliness)</option>
+                        <option value="medium">Medium (Equipment Fault/Backlog)</option>
+                        <option value="high">High (Medical Event/Security Call)</option>
+                        <option value="critical">Critical (Severe Obstruction/Evacuation)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="incident-location">Stadium Location Area</label>
+                    <select id="incident-location" required>
+                        <option value="North Stands (Concourse)">North Stands (Concourse)</option>
+                        <option value="South Stands (Concourse)">South Stands (Concourse)</option>
+                        <option value="East Stands Corridors">East Stands Corridors</option>
+                        <option value="West Stands Corridors">West Stands Corridors</option>
+                        <option value="Gate Plaza Area">Gate Plaza Area</option>
+                        <option value="Lot 4 Parking Zone">Lot 4 Parking Zone</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="incident-desc">Problem Details</label>
+                    <textarea id="incident-desc" rows="3" placeholder="Explain the problem clearly for responders..." required></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn-secondary" id="btn-cancel-incident">Dismiss</button>
+                    <button type="submit" class="btn-primary" style="background: var(--accent-indigo); color:#fff;">
+                        <span class="material-icons" aria-hidden="true">send</span> Log & Propose AI Plan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══ MODAL: GEMINI API CONFIGURATION ═══ -->
+    <div id="settings-modal" class="modal" role="dialog" aria-labelledby="settings-modal-title" aria-hidden="true">
+        <div class="modal-overlay" id="settings-modal-overlay"></div>
+        <div class="modal-content api-settings-modal">
+            <h2 id="settings-modal-title"><span class="material-icons">settings</span> Gemini API Settings</h2>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 8px; margin-bottom: 16px;">
+                Input a valid Google Gemini API key to activate the live LLM model. Your key is stored locally in your browser's <code>localStorage</code>.
+            </p>
+            
+            <div class="api-status-indicator" id="settings-api-status">
+                <span class="material-icons">info</span> Status: Using Local Mock System
+            </div>
+ 
+            <div class="form-group">
+                <label for="settings-api-key">Gemini API Key</label>
+                <input type="password" id="settings-api-key" placeholder="AIzaSy..." style="width: 100%; padding: 12px; background: var(--bg-elevated); color: #fff; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);">
+            </div>
+
+            <div class="form-actions" style="margin-top: 24px;">
+                <button type="button" class="btn-secondary" id="btn-close-settings">Cancel</button>
+                <button type="button" class="btn-danger btn-sm" id="btn-clear-key" style="margin-right: auto; padding: 10px 16px;">Remove Key</button>
+                <button type="button" class="btn-primary" id="btn-save-settings">Save Config</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ EMERGENCY EVACUATION OVERLAY ═══ -->
+    <div id="evac-modal" class="evac-overlay" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="evac-title">
+        <div class="evac-banner">
+            <h1 id="evac-title"><span class="material-icons" style="font-size: 32px; vertical-align: middle;">warning</span> EMERGENCY EVACUATION</h1>
+            <p><strong>ALERT:</strong> An active evacuation directive has been issued for Vancouver BC Place stadium. Please stay calm and follow directional guides to the nearest exits immediately.</p>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Your device is connected to the emergency routing mesh. All standard maps have been replaced with safe exit pathways.</p>
+            <button class="btn-primary" style="background: var(--red); color:#fff; font-weight:700;" onclick="document.getElementById('evac-modal').style.display='none';">DISMISS WARNING</button>
+        </div>
+    </div>
+
+    <!-- ═══ FLOATING AI ASSISTANT WIDGET ═══ -->
+    <div id="floating-assistant" class="floating-assistant" role="complementary" aria-label="Floating AI assistant">
+        <button id="btn-floating-assistant-toggle" class="floating-assistant-toggle-btn" aria-label="Open AI Assistant" aria-expanded="false">
+            <span class="material-icons bubble-icon">psychology</span>
+            <span class="material-icons close-icon" style="display: none;">close</span>
+            <span class="floating-pulse-badge"></span>
+        </button>
+        <div id="floating-assistant-card" class="floating-assistant-card glass-panel" style="display: none;">
+            <div class="floating-assistant-header">
+                <div class="floating-assistant-header-title">
+                    <span class="material-icons" style="color: var(--accent-secondary);">psychology</span>
+                    <div>
+                        <h4 style="margin: 0; font-size: 0.92rem; font-weight: 700; color: #fff;">VenueFlow Assistant</h4>
+                        <span class="status-indicator-text">Online • Gemini 2.0 Flash</span>
+                    </div>
+                </div>
+                <button id="btn-floating-assistant-close" class="floating-close-btn" aria-label="Minimize assistant">
+                    <span class="material-icons">remove</span>
+                </button>
+            </div>
+            <div id="floating-chat-body" class="floating-chat-body" aria-live="polite">
+                <div class="chat-message ai">
+                    <div class="chat-bubble">
+                        <p>Hi! I'm your official World Cup 2026 Virtual Assistant. 🏟️</p>
+                        <p>I have real-time access to seat routing, line waits, transit, and sustainability targets. Ask me anything!</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Quick Chips -->
+            <div class="floating-chips">
+                <button class="floating-chip-btn" data-query="Which entry gate has the shortest line right now?">🚪 Shortest Line</button>
+                <button class="floating-chip-btn" data-query="Where is the nearest wheelchair-accessible restroom and its wait time?">♿ Accessible Toilet</button>
+                <button class="floating-chip-btn" data-query="How do I get to downtown eco-friendly?">🚈 Transit Options</button>
+            </div>
+            <div class="floating-input-area">
+                <div class="floating-input-wrapper">
+                    <input type="text" id="floating-chat-input" placeholder="Ask your question..." aria-label="Ask assistant">
+                    <button class="btn-voice-dictate" id="btn-floating-voice-dictate" title="Speak your question">
+                        <span class="material-icons">mic</span>
+                    </button>
+                </div>
+                <button class="btn-send-chat" id="btn-floating-send" aria-label="Send message" style="padding: 10px; background: none; border: none; color: var(--accent-secondary); cursor: pointer;">
+                    <span class="material-icons">send</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div id="toast-container" class="toast-container" aria-live="assertive" aria-atomic="true"></div>
+
+    <script type="module" src="firebase-config.js"></script>
+    <script type="module" src="crowd-engine.js"></script>
+    <script type="module" src="gemini-api.js"></script>
+    <script type="module" src="script.js"></script>
+</body>
+</html>
